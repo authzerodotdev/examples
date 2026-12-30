@@ -79,6 +79,7 @@ func post(t *testing.T, address, token, message string) (*http.Response, string)
 	if err != nil {
 		t.Fatal(err)
 	}
+	r.Host = "mcp.example.com"
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Accept", "application/json, text/event-stream")
 	if token != "" {
@@ -174,6 +175,23 @@ func TestEverybodySeesOnlyTheirOwn(t *testing.T) {
 	}
 	if _, body := post(t, site+"/mcp", second, call("list_documents", "{}")); strings.Contains(body, "Plan") {
 		t.Errorf("user-2 sees the document of user-1: %s", body)
+	}
+}
+
+func TestARequestForAnotherNameIsRefused(t *testing.T) {
+	te, site := start(t)
+	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, site+"/mcp", strings.NewReader(listing))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Header.Set("Authorization", "Bearer "+te.token(t, "at+jwt", read, nil))
+	answer, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer answer.Body.Close()
+	if answer.StatusCode != http.StatusMisdirectedRequest {
+		t.Errorf("a request for %s is answered with %d", r.URL.Host, answer.StatusCode)
 	}
 }
 

@@ -33,7 +33,7 @@ var scopeOf = map[string]string{
 // Guard lets a request pass only with a token that the tenant made for this server.
 type Guard struct {
 	issuer, resource, metadata string
-	path, metadataPath         string
+	host, path, metadataPath   string
 	tokens                     *oidc.IDTokenVerifier
 }
 
@@ -50,14 +50,19 @@ func NewGuard(ctx context.Context, issuer, resource string) (*Guard, error) {
 	wellKnown := "/.well-known/oauth-protected-resource" + u.Path
 	return &Guard{
 		issuer: issuer, resource: resource, metadata: u.Scheme + "://" + u.Host + wellKnown,
-		path: u.Path, metadataPath: wellKnown,
+		host: u.Host, path: u.Path, metadataPath: wellKnown,
 		// This checks the signature, the issuer, the audience and the expiry.
 		tokens: provider.VerifierContext(ctx, &oidc.Config{ClientID: resource, SupportedSigningAlgs: []string{oidc.ES256}}),
 	}, nil
 }
 
 func (g *Guard) Protect(server *mcp.Server) http.Handler {
-	calls := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
+	calls := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{
+		Stateless: true, JSONResponse: true,
+		// The SDK refuses every public name when a proxy on the same machine passes the request on.
+		// This server knows its own name and checks it below instead.
+		DisableLocalhostProtection: true,
+	})
 	mux := http.NewServeMux()
 	mux.Handle(g.metadataPath, auth.ProtectedResourceMetadataHandler(&oauthex.ProtectedResourceMetadata{
 		Resource:               g.resource,
@@ -66,6 +71,10 @@ func (g *Guard) Protect(server *mcp.Server) http.Handler {
 		BearerMethodsSupported: []string{"header"},
 	}))
 	mux.HandleFunc(g.path, func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != g.host {
+			http.Error(w, "this server has another name", http.StatusMisdirectedRequest)
+			return
+		}
 		scopes, err := needed(w, r)
 		if err != nil {
 			http.Error(w, "the request is too large", http.StatusRequestEntityTooLarge)

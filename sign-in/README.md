@@ -19,7 +19,7 @@ You need Node.js 22 or later.
    terraform apply -var tenant=YOUR-TENANT
    ```
 
-2. Copy `.env.example` to `.env` and fill in the address of your tenant and the client ID.
+2. Copy `env.example` to `.env` and fill in the address of your tenant and the client ID.
 
 3. Start it and open http://127.0.0.1:3000:
 

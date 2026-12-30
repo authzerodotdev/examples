@@ -12,7 +12,7 @@ This agent may only read. When the model tries `create_document`, the MCP server
 
 ## Run it
 
-You need Go 1.25 or later, the [MCP server](../mcp-server) and a model. Any service that speaks the chat completions API works, also one on your own computer.
+You need Go 1.26 or later, the [MCP server](../mcp-server) and a model. Any service that speaks the chat completions API works, also one on your own computer.
 
 1. Create a key. The private key stays with the agent:
 
