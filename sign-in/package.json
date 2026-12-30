@@ -1,0 +1,11 @@
+{
+  "name": "sign-in",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file=.env app.mjs",
+    "test": "node --test"
+  }
+}

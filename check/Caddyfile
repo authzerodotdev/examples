@@ -1,0 +1,12 @@
+{
+	local_certs
+	skip_install_trust
+}
+
+console.authzero.localhost, examples.authzero.localhost {
+	reverse_proxy 127.0.0.1:8080
+}
+
+mcp.localhost {
+	reverse_proxy 127.0.0.1:4000
+}

@@ -1,0 +1,53 @@
+name: check
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: "23 5 * * 1" }]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sign-in:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { node: [22, 24] }
+    defaults: { run: { working-directory: sign-in } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm test
+  go:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { example: [mcp-server, agent] }
+    defaults: { run: { working-directory: "${{ matrix.example }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache-dependency-path: "${{ matrix.example }}/go.sum" }
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+  against-authzero:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache-dependency-path: "*/go.sum" }
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_wrapper: false }
+      - run: terraform fmt -check -recursive
+      - run: ./check/up.sh "$RUNNER_TEMP/authzero"
+      - run: go test -count=1 -v ./...
+        working-directory: check
+        env:
+          CHECK_WORK: ${{ runner.temp }}/authzero
+          SSL_CERT_FILE: ${{ runner.temp }}/authzero/authorities.pem
+          NODE_EXTRA_CA_CERTS: ${{ runner.temp }}/authzero/root.crt
+      - run: docker logs authzero 2>&1 | grep -E '"level":"(WARN|ERROR)"' || true
+        if: failure()
