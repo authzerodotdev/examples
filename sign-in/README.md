@@ -12,7 +12,7 @@ People sign in at your tenant and come back with a session. It uses OpenID Conne
 
 You need Node.js 22 or later.
 
-1. Register the application. In the console, open **Agents & MCP**, then **Clients**, and register one with the redirect address `http://127.0.0.1:3000/callback` and no secret. Or use Terraform:
+1. Register the application. In the console, open **Agents & MCP**, then **Clients**, and register one with the authentication **Public** and the redirect address `http://127.0.0.1:3000/callback`. Or use Terraform:
 
    ```bash
    terraform init
