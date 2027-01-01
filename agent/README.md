@@ -25,13 +25,13 @@ You need Go 1.26 or later, the [MCP server](../mcp-server) and a model. Any serv
 
    ```bash
    terraform init
-   terraform apply -var tenant=YOUR-TENANT -var mcp_server=https://mcp.example.com/mcp
+   terraform apply -var application=YOUR-APPLICATION -var mcp_server=https://mcp.example.com/mcp
    ```
 
 3. Give it a task:
 
    ```bash
-   export AUTHZERO_ISSUER=https://YOUR-TENANT.authzero.dev
+   export AUTHZERO_ISSUER=https://YOUR-APPLICATION.authzero.dev
    export AUTHZERO_CLIENT_ID=THE-CLIENT-ID
    export PRIVATE_KEY_FILE=private-key.pem
    export MCP_SERVER=https://mcp.example.com/mcp

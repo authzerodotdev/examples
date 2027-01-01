@@ -23,16 +23,16 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-type tenant struct {
+type application struct {
 	*httptest.Server
 	asked   int
 	seconds int
 }
 
-// newTenant is a tenant that checks the statement of the agent and hands out token-1, token-2 and so on.
-func newTenant(t *testing.T, key *ecdsa.PublicKey) *tenant {
+// newApplication is an application that checks the statement of the agent and hands out token-1, token-2 and so on.
+func newApplication(t *testing.T, key *ecdsa.PublicKey) *application {
 	t.Helper()
-	te := &tenant{seconds: 3600}
+	te := &application{seconds: 3600}
 	mux := http.NewServeMux()
 	te.Server = httptest.NewServer(mux)
 	t.Cleanup(te.Close)
@@ -76,7 +76,7 @@ func newKey(t *testing.T) (*ecdsa.PrivateKey, []byte) {
 
 func TestATokenIsKeptUntilShortlyBeforeItEnds(t *testing.T) {
 	key, private := newKey(t)
-	te := newTenant(t, &key.PublicKey)
+	te := newApplication(t, &key.PublicKey)
 	who := Identity{Issuer: te.URL, ClientID: "document-agent", PrivateKey: private, Resource: "https://mcp.example.com/mcp", Scopes: []string{"documents:read"}}
 	source, err := NewTokens(t.Context(), who)
 	if err != nil {
@@ -107,7 +107,7 @@ func TestATokenIsKeptUntilShortlyBeforeItEnds(t *testing.T) {
 
 func TestTheAgentUsesTheToolsAndTheModelLearnsOfARefusal(t *testing.T) {
 	key, private := newKey(t)
-	te := newTenant(t, &key.PublicKey)
+	te := newApplication(t, &key.PublicKey)
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "documents", Version: "1"}, nil)
 	type title struct {

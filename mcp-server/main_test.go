@@ -19,12 +19,12 @@ import (
 
 const resource = "https://mcp.example.com/mcp"
 
-type tenant struct {
+type application struct {
 	url string
 	key *ecdsa.PrivateKey
 }
 
-func newTenant(t *testing.T) tenant {
+func newApplication(t *testing.T) application {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -41,10 +41,10 @@ func newTenant(t *testing.T) tenant {
 	}
 	mux.HandleFunc("/.well-known/openid-configuration", answer(map[string]any{"issuer": site.URL, "jwks_uri": site.URL + "/keys"}))
 	mux.HandleFunc("/keys", answer(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: key.Public(), KeyID: "1", Algorithm: "ES256", Use: "sig"}}}))
-	return tenant{site.URL, key}
+	return application{site.URL, key}
 }
 
-func (te tenant) token(t *testing.T, typ, scope string, change map[string]any) string {
+func (te application) token(t *testing.T, typ, scope string, change map[string]any) string {
 	t.Helper()
 	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.ES256, Key: jose.JSONWebKey{Key: te.key, KeyID: "1"}}, (&jose.SignerOptions{}).WithType(jose.ContentType(typ)))
 	if err != nil {
@@ -61,9 +61,9 @@ func (te tenant) token(t *testing.T, typ, scope string, change map[string]any) s
 	return raw
 }
 
-func start(t *testing.T) (tenant, string) {
+func start(t *testing.T) (application, string) {
 	t.Helper()
-	te := newTenant(t)
+	te := newApplication(t)
 	guard, err := NewGuard(t.Context(), te.url, resource)
 	if err != nil {
 		t.Fatal(err)
@@ -126,16 +126,16 @@ func TestAClientLearnsWhereToSignIn(t *testing.T) {
 
 func TestOnlyATokenForThisServerPasses(t *testing.T) {
 	te, site := start(t)
-	stranger := newTenant(t)
+	stranger := newApplication(t)
 	stranger.url = te.url
 	for name, token := range map[string]string{
-		"for another API":      te.token(t, "at+jwt", read, map[string]any{"aud": "https://api.example.com"}),
-		"from another tenant":  te.token(t, "at+jwt", read, map[string]any{"iss": "https://other.example.com"}),
-		"expired":              te.token(t, "at+jwt", read, map[string]any{"exp": time.Now().Add(-time.Hour).Unix()}),
-		"signed by a stranger": stranger.token(t, "at+jwt", read, nil),
-		"an ID token":          te.token(t, "JWT", read, nil),
-		"bound to a key":       te.token(t, "at+jwt", read, map[string]any{"cnf": map[string]any{"jkt": "x"}}),
-		"not a token":          "abc",
+		"for another API":          te.token(t, "at+jwt", read, map[string]any{"aud": "https://api.example.com"}),
+		"from another application": te.token(t, "at+jwt", read, map[string]any{"iss": "https://other.example.com"}),
+		"expired":                  te.token(t, "at+jwt", read, map[string]any{"exp": time.Now().Add(-time.Hour).Unix()}),
+		"signed by a stranger":     stranger.token(t, "at+jwt", read, nil),
+		"an ID token":              te.token(t, "JWT", read, nil),
+		"bound to a key":           te.token(t, "at+jwt", read, map[string]any{"cnf": map[string]any{"jkt": "x"}}),
+		"not a token":              "abc",
 	} {
 		if answer, _ := post(t, site+"/mcp", token, listing); answer.StatusCode != http.StatusUnauthorized {
 			t.Errorf("a token %s is answered with %d", name, answer.StatusCode)
@@ -196,7 +196,7 @@ func TestARequestForAnotherNameIsRefused(t *testing.T) {
 }
 
 func TestTheAddressOfTheServer(t *testing.T) {
-	te := newTenant(t)
+	te := newApplication(t)
 	for _, wrong := range []string{"", "http://mcp.example.com/mcp", "https://mcp.example.com", "https://mcp.example.com/mcp/"} {
 		if _, err := NewGuard(t.Context(), te.url, wrong); err == nil {
 			t.Errorf("%q was accepted", wrong)

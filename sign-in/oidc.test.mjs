@@ -32,44 +32,44 @@ before(async () => {
 });
 after(() => server.close());
 
-const application = () => connect({ issuer, clientID: "website", redirectURI: "http://127.0.0.1:3000/callback" });
+const client = () => connect({ issuer, clientID: "website", redirectURI: "http://127.0.0.1:3000/callback" });
 const claims = (nonce, change) => ({ iss: issuer, aud: "website", sub: "user-1", email: "person@example.com", nonce, exp: Date.now() / 1000 + 60, ...change });
 const back = (pending, change) => new URLSearchParams({ state: pending.state, iss: issuer, code: "abc", ...change });
 
 test("a person signs in", async () => {
-  const tenant = await application();
-  const { url, pending } = tenant.start();
+  const application = await client();
+  const { url, pending } = application.start();
   const sent = new URL(url).searchParams;
   assert.equal(sent.get("code_challenge_method"), "S256");
   assert.equal(sent.get("state"), pending.state);
   assert.ok(!url.includes(pending.verifier));
   next = idToken(claims(pending.nonce));
-  assert.deepEqual(await tenant.finish(back(pending), pending), { id: "user-1", email: "person@example.com", name: undefined });
+  assert.deepEqual(await application.finish(back(pending), pending), { id: "user-1", email: "person@example.com", name: undefined });
   assert.equal(asked.get("code_verifier"), pending.verifier);
 });
 
 test("an answer from elsewhere is refused before the code is used", async () => {
-  const tenant = await application();
-  const { pending } = tenant.start();
+  const application = await client();
+  const { pending } = application.start();
   asked = undefined;
   for (const [query, kept] of [
     [back(pending, { state: "x" }), pending],
     [back(pending, { iss: "https://other.example.com" }), pending],
     [back(pending), undefined],
-    [back(pending), tenant.start().pending],
+    [back(pending), application.start().pending],
   ]) {
-    await assert.rejects(tenant.finish(query, kept), /does not belong/);
+    await assert.rejects(application.finish(query, kept), /does not belong/);
   }
-  await assert.rejects(tenant.finish(back(pending, { error: "access_denied" }), pending), /access_denied/);
+  await assert.rejects(application.finish(back(pending, { error: "access_denied" }), pending), /access_denied/);
   assert.equal(asked, undefined);
 });
 
 test("a wrong ID token is refused", async () => {
-  const tenant = await application();
-  const { pending } = tenant.start();
+  const application = await client();
+  const { pending } = application.start();
   const wrong = {
     "another issuer": idToken(claims(pending.nonce, { iss: "https://other.example.com" })),
-    "another application": idToken(claims(pending.nonce, { aud: "other" })),
+    "another client": idToken(claims(pending.nonce, { aud: "other" })),
     expired: idToken(claims(pending.nonce, { exp: 1 })),
     "another sign-in": idToken(claims("x")),
     signature: idToken(claims(pending.nonce), { key: stranger }),
@@ -78,6 +78,6 @@ test("a wrong ID token is refused", async () => {
   };
   for (const [why, token] of Object.entries(wrong)) {
     next = token;
-    await assert.rejects(tenant.finish(back(pending), pending), new RegExp(why), why);
+    await assert.rejects(application.finish(back(pending), pending), new RegExp(why), why);
   }
 });

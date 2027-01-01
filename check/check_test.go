@@ -44,7 +44,7 @@ func TestExamples(t *testing.T) {
 	visitor := newPerson("person@example.com", mail)
 
 	t.Run("sign-in", func(t *testing.T) {
-		client := terraform(t, "sign-in", "-var", "tenant=examples")
+		client := terraform(t, "sign-in", "-var", "application=examples")
 		start(t, "sign-in", "127.0.0.1:3000", []string{"AUTHZERO_ISSUER=" + issuer, "AUTHZERO_CLIENT_ID=" + client}, "node", "app.mjs")
 		home := "http://127.0.0.1:3000"
 		signedOut := visit(t, visitor, home+"/")
@@ -68,7 +68,7 @@ func TestExamples(t *testing.T) {
 	})
 
 	t.Run("mcp-server", func(t *testing.T) {
-		terraform(t, "mcp-server", "-var", "tenant=examples", "-var", "resource="+resource)
+		terraform(t, "mcp-server", "-var", "application=examples", "-var", "resource="+resource)
 		client := terraform(t, "check")
 		start(t, "mcp-server", "127.0.0.1:4000", []string{"AUTHZERO_ISSUER=" + issuer, "RESOURCE=" + resource}, build(t, "mcp-server"))
 
@@ -94,7 +94,7 @@ func TestExamples(t *testing.T) {
 			if err := os.WriteFile("../agent/public-key.json", []byte(public), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			client := terraform(t, "agent", "-var", "tenant=examples", "-var", "mcp_server="+resource)
+			client := terraform(t, "agent", "-var", "application=examples", "-var", "mcp_server="+resource)
 			model := newModel(t)
 			agent := exec.CommandContext(t.Context(), build(t, "agent"), "Which documents do I have?")
 			agent.Dir = "../agent"
@@ -133,11 +133,11 @@ func newTerraform(t *testing.T, mail *mailbox) func(*testing.T, string, ...strin
 	client, _ := json.Marshal(map[string]any{
 		"client_id": "deployment", "client_name": "Deployment",
 		"jwks":  map[string]any{"keys": []any{map[string]string{"kty": "EC", "crv": "P-256", "kid": "key-1", "x": text(point[1:33]), "y": text(point[33:])}}},
-		"roles": []any{map[string]string{"role": "tenant_admin", "tenant": "examples"}},
+		"roles": []any{map[string]string{"role": "application_admin", "application": "examples"}},
 	})
 	admin := newPerson("admin@example.com", mail)
 	visit(t, admin, console+"/signin")
-	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, console+"/bff/api/accounts/examples/clients", bytes.NewReader(client))
+	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, console+"/bff/api/organizations/examples/clients", bytes.NewReader(client))
 	if err != nil {
 		t.Fatal(err)
 	}

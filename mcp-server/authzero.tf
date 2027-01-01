@@ -3,14 +3,14 @@ terraform {
   required_providers {
     authzero = {
       source  = "authzerodotdev/authzero"
-      version = "~> 0.3"
+      version = "~> 0.4.0"
     }
   }
 }
 
-variable "tenant" {
+variable "application" {
   type        = string
-  description = "The first part of the address of your tenant."
+  description = "The first part of the address of your application."
 }
 
 variable "resource" {
@@ -19,9 +19,9 @@ variable "resource" {
 }
 
 resource "authzero_api" "documents" {
-  tenant     = var.tenant
-  identifier = var.resource
-  name       = "Documents"
-  scopes     = ["documents:read", "documents:write"]
-  mcp_server = true
+  application = var.application
+  identifier  = var.resource
+  name        = "Documents"
+  scopes      = ["documents:read", "documents:write"]
+  mcp_server  = true
 }

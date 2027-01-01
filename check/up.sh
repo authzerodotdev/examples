@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-version="${AUTHZERO_VERSION:-0.3.0}"
+version="${AUTHZERO_VERSION:-0.4.0}"
 image="ghcr.io/authzerodotdev/server:$version"
 domain=authzero.localhost
 work="${1:?usage: up.sh FOLDER}"
@@ -42,7 +42,7 @@ authzero() {
 authzero keys keygen /keys/key-encryption
 authzero migrate
 authzero bootstrap admin@example.com examples
-authzero tenant create examples development --account examples
+authzero application create examples development --organization examples
 authzero user create examples person@example.com
 
 # AuthZero sends the codes to port 2525, where the check waits for them.

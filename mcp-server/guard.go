@@ -30,7 +30,7 @@ var scopeOf = map[string]string{
 	"create_document": write,
 }
 
-// Guard lets a request pass only with a token that the tenant made for this server.
+// Guard lets a request pass only with a token that the application made for this server.
 type Guard struct {
 	issuer, resource, metadata string
 	host, path, metadataPath   string
@@ -115,7 +115,7 @@ func (g *Guard) check(ctx context.Context, raw string, _ *http.Request) (*auth.T
 	refuse := func(why string) (*auth.TokenInfo, error) { return nil, fmt.Errorf("%w: %s", auth.ErrInvalidToken, why) }
 	token, err := g.tokens.Verify(ctx, raw)
 	if err != nil {
-		return refuse("it is not a valid token of the tenant for this server")
+		return refuse("it is not a valid token of the application for this server")
 	}
 	// An ID token is signed with the same keys. Only typ tells the two apart for sure.
 	signed, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.ES256})

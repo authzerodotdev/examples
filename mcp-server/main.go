@@ -1,4 +1,4 @@
-// A remote MCP server that people connect their AI applications to.
+// A remote MCP server that people connect their AI clients to.
 // AuthZero signs the people in; this server checks the tokens and decides per tool.
 package main
 

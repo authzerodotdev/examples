@@ -54,7 +54,7 @@ func NewTokens(ctx context.Context, who Identity) (oauth2.TokenSource, error) {
 	if err != nil {
 		return nil, err
 	}
-	var tenant struct {
+	var application struct {
 		Issuer   string `json:"issuer"`
 		Endpoint string `json:"token_endpoint"`
 	}
@@ -62,19 +62,19 @@ func NewTokens(ctx context.Context, who Identity) (oauth2.TokenSource, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := answer(r, &tenant); err != nil {
-		return nil, fmt.Errorf("read the metadata of the tenant: %w", err)
+	if err := answer(r, &application); err != nil {
+		return nil, fmt.Errorf("read the metadata of the application: %w", err)
 	}
-	if tenant.Issuer != who.Issuer {
-		return nil, fmt.Errorf("the metadata belongs to %s, not to %s", tenant.Issuer, who.Issuer)
+	if application.Issuer != who.Issuer {
+		return nil, fmt.Errorf("the metadata belongs to %s, not to %s", application.Issuer, who.Issuer)
 	}
-	return oauth2.ReuseTokenSourceWithExpiry(nil, &tokens{who, ctx, tenant.Endpoint, signer}, time.Minute), nil
+	return oauth2.ReuseTokenSourceWithExpiry(nil, &tokens{who, ctx, application.Endpoint, signer}, time.Minute), nil
 }
 
 func (t *tokens) Token() (*oauth2.Token, error) {
 	now := time.Now()
 	statement, err := jwt.Signed(t.signer).Claims(jwt.Claims{
-		// The audience is the tenant, and the statement works once.
+		// The audience is the application, and the statement works once.
 		Issuer: t.ClientID, Subject: t.ClientID, Audience: jwt.Audience{t.Issuer}, ID: rand.Text(),
 		IssuedAt: jwt.NewNumericDate(now), Expiry: jwt.NewNumericDate(now.Add(time.Minute)),
 	}).Serialize()
@@ -101,7 +101,7 @@ func (t *tokens) Token() (*oauth2.Token, error) {
 		return nil, fmt.Errorf("get a token: %w", err)
 	}
 	if got.Token == "" || !strings.EqualFold(got.Type, "Bearer") {
-		return nil, errors.New("the tenant did not answer with a bearer token")
+		return nil, errors.New("the application did not answer with a bearer token")
 	}
 	return &oauth2.Token{AccessToken: got.Token, TokenType: "Bearer", Expiry: now.Add(time.Duration(got.Seconds) * time.Second)}, nil
 }

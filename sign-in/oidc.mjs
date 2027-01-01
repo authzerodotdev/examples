@@ -11,15 +11,15 @@ async function json(what, address, options) {
   return body;
 }
 
-// One tenant and one application of it. The addresses come from the tenant's own metadata.
+// One application and one client of it. The addresses come from the application's own metadata.
 export async function connect({ issuer, clientID, redirectURI }) {
-  const provider = await json("The tenant", `${issuer}/.well-known/openid-configuration`);
+  const provider = await json("The application", `${issuer}/.well-known/openid-configuration`);
   if (provider.issuer !== issuer) throw new Error(`The metadata belongs to ${provider.issuer}, not to ${issuer}`);
   let keys = [];
 
   async function keyFor(kid) {
-    // An unknown key means that the tenant has a new one.
-    if (!keys.some((k) => k.kid === kid)) keys = (await json("The tenant", provider.jwks_uri)).keys;
+    // An unknown key means that the application has a new one.
+    if (!keys.some((k) => k.kid === kid)) keys = (await json("The application", provider.jwks_uri)).keys;
     const key = keys.find((k) => k.kid === kid && k.kty === "EC");
     if (!key) throw new Error("The ID token is signed with an unknown key");
     return createPublicKey({ key, format: "jwk" });
@@ -34,7 +34,7 @@ export async function connect({ issuer, clientID, redirectURI }) {
     if (!signed) throw new Error("The signature of the ID token is wrong");
     const claims = decoded(body);
     if (claims.iss !== issuer) throw new Error("The ID token comes from another issuer");
-    if (claims.aud !== clientID) throw new Error("The ID token is for another application");
+    if (claims.aud !== clientID) throw new Error("The ID token is for another client");
     if (!(claims.exp > Date.now() / 1000)) throw new Error("The ID token has expired");
     if (!same(claims.nonce, nonce)) throw new Error("The ID token belongs to another sign-in");
     return { id: claims.sub, email: claims.email, name: claims.name };
@@ -63,7 +63,7 @@ export async function connect({ issuer, clientID, redirectURI }) {
         throw new Error("This answer does not belong to a sign-in that started in this browser");
       }
       if (query.has("error")) throw new Error(query.get("error_description") || query.get("error"));
-      const tokens = await json("The tenant", provider.token_endpoint, {
+      const tokens = await json("The application", provider.token_endpoint, {
         method: "POST",
         body: new URLSearchParams({
           grant_type: "authorization_code",

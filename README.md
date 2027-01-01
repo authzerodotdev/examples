@@ -9,14 +9,14 @@ Small programs that use [AuthZero](https://authzero.dev), each complete enough t
 | Example | What it shows | Written in |
 | --- | --- | --- |
 | [sign-in](sign-in) | People sign in to a website with OpenID Connect and get a session | Node.js, without a dependency |
-| [mcp-server](mcp-server) | A remote MCP server that people connect their AI application to, with a scope for each tool | Go, with the MCP SDK |
+| [mcp-server](mcp-server) | A remote MCP server that people connect their AI client to, with a scope for each tool | Go, with the MCP SDK |
 | [agent](agent) | An agent that works for itself and calls the MCP server with its own identity | Go, with Genkit |
 
 ## Before you start
 
-You need a tenant. [Create one in the console](https://console.authzero.dev), it is free. Choose the type `development` for trying things out.
+You need an application. [Create one in the console](https://console.authzero.dev), it is free. Choose the type `development` for trying things out.
 
-Each folder has an `authzero.tf` that sets up its part of the tenant with [Terraform](https://developers.authzero.dev/terraform). The README of each folder also says how to do the same in the console by hand.
+Each folder has an `authzero.tf` that sets up its part of the application with [Terraform](https://developers.authzero.dev/terraform). The README of each folder also says how to do the same in the console by hand.
 
 ## How they are checked
 

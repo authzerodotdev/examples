@@ -9,9 +9,9 @@ if (!AUTHZERO_ISSUER || !AUTHZERO_CLIENT_ID) {
 }
 
 const home = `http://127.0.0.1:${PORT}`;
-const tenant = await connect({ issuer: AUTHZERO_ISSUER, clientID: AUTHZERO_CLIENT_ID, redirectURI: `${home}/callback` });
+const application = await connect({ issuer: AUTHZERO_ISSUER, clientID: AUTHZERO_CLIENT_ID, redirectURI: `${home}/callback` });
 
-// In memory, so a restart signs everybody out. Use your database in a real application.
+// In memory, so a restart signs everybody out. Use your database in a real client.
 const sessions = new Map();
 const day = 24 * 60 * 60;
 
@@ -51,7 +51,7 @@ const routes = {
   },
 
   "GET /signin": (req, res) => {
-    const { url, pending } = tenant.start();
+    const { url, pending } = application.start();
     open(res, { pending });
     res.writeHead(302, { Location: url }).end();
   },
@@ -59,7 +59,7 @@ const routes = {
   "GET /callback": async (req, res, query) => {
     const { id, pending } = sessionOf(req);
     sessions.delete(id);
-    const person = await tenant.finish(query, pending);
+    const person = await application.finish(query, pending);
     // A new session after signing in, so that nobody can plant one before.
     open(res, { person });
     res.writeHead(302, { Location: "/" }).end();
